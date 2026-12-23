@@ -5,18 +5,55 @@ import { initApp, type AppController } from './renderer';
 function mountShell(): void {
   document.body.innerHTML = `
     <div id="app" class="app-shell">
-      <aside class="sidebar">
-        <nav id="sidebar-nav" aria-label="Primary navigation">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true">ET</span>
+          <span class="brand-name">Atelier</span>
+        </div>
+        <nav id="sidebar-nav" class="sidebar-nav" aria-label="Primary navigation">
           <ul id="sidebar-list" class="sidebar-list" role="list"></ul>
         </nav>
+        <div class="sidebar-footer">
+          <button id="theme-toggle" type="button" class="rail-utility-btn"></button>
+          <button id="sidebar-toggle" type="button" class="rail-utility-btn" aria-expanded="false"></button>
+        </div>
       </aside>
-      <main id="main" class="main-content" tabindex="-1">
-        <header class="view-header">
-          <h1 id="header" class="view-title"></h1>
-          <p id="description" class="view-description"></p>
+      <div class="workspace">
+        <header class="topbar">
+          <div class="breadcrumb">
+            <span id="breadcrumb-section">Workspace</span>
+            <span id="breadcrumb-view">Home</span>
+          </div>
+          <div class="topbar-actions">
+            <button id="command-trigger" type="button" class="command-trigger">
+              <span id="command-trigger-icon"></span>
+            </button>
+            <span id="bridge-pill" class="status-pill" data-status="offline">
+              <span id="bridge-pill-text">Preview Mode</span>
+            </span>
+          </div>
         </header>
-        <section id="data" class="view-data" aria-live="polite"></section>
-      </main>
+        <main id="main" class="main-content" tabindex="-1">
+          <div class="content-container">
+            <header class="view-header">
+              <span id="view-eyebrow" class="view-eyebrow">Workspace</span>
+              <h1 id="header" class="view-title"></h1>
+              <p id="description" class="view-description"></p>
+            </header>
+            <section id="data" class="view-data" aria-live="polite"></section>
+          </div>
+        </main>
+      </div>
+      <dialog id="command-dialog" class="command-dialog">
+        <div class="command-panel">
+          <div class="command-input-row">
+            <span id="command-input-icon"></span>
+            <input id="command-input" type="text" class="command-input" />
+          </div>
+          <ul id="command-results" class="command-results" role="listbox"></ul>
+        </div>
+      </dialog>
+      <div id="rail-tooltip" class="rail-tooltip" role="tooltip" hidden></div>
     </div>
   `;
 }
@@ -43,6 +80,8 @@ describe('renderer app shell', () => {
   };
 
   beforeEach(() => {
+    window.localStorage.clear();
+    delete document.documentElement.dataset.theme;
     mountShell();
     menuListener = undefined;
     unsubscribeSpy = vi.fn<() => void>();
@@ -128,5 +167,82 @@ describe('renderer app shell', () => {
     controller.destroy();
     expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
     controller = undefined;
+  });
+
+  it('toggles color theme between light and dark mode', () => {
+    controller = initApp(document, mockApi);
+    const themeToggle = document.getElementById('theme-toggle') as HTMLButtonElement;
+    expect(document.documentElement.dataset.theme).toBe('light');
+
+    themeToggle.click();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    themeToggle.click();
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it('expands and collapses the sidebar rail and updates aria-expanded', () => {
+    controller = initApp(document, mockApi);
+    const appShell = document.getElementById('app') as HTMLElement;
+    const sidebarToggle = document.getElementById('sidebar-toggle') as HTMLButtonElement;
+
+    expect(appShell.classList.contains('is-expanded')).toBe(false);
+    expect(sidebarToggle.getAttribute('aria-expanded')).toBe('false');
+
+    sidebarToggle.click();
+    expect(appShell.classList.contains('is-expanded')).toBe(true);
+    expect(sidebarToggle.getAttribute('aria-expanded')).toBe('true');
+
+    sidebarToggle.click();
+    expect(appShell.classList.contains('is-expanded')).toBe(false);
+    expect(sidebarToggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('filters database rows by live search query and category pills', () => {
+    controller = initApp(document, mockApi);
+    controller.selectView('database');
+
+    const countBadge = document.querySelector('[data-testid="db-count"]');
+    const searchInput = document.querySelector<HTMLInputElement>('[data-testid="db-search"]');
+    const derivativesPill = document.querySelector<HTMLButtonElement>(
+      'button[data-category="Derivatives"]',
+    );
+
+    expect(countBadge?.textContent).toBe('5 of 5');
+
+    derivativesPill?.click();
+    expect(derivativesPill?.getAttribute('aria-pressed')).toBe('true');
+    expect(countBadge?.textContent).toBe('2 of 5');
+    expect(document.querySelectorAll('#data tbody tr')).toHaveLength(2);
+
+    if (searchInput) {
+      searchInput.value = 'WIN';
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    expect(countBadge?.textContent).toBe('1 of 5');
+    expect(document.querySelectorAll('#data tbody tr')).toHaveLength(1);
+    expect(document.querySelector('#data tbody')?.textContent).toContain('WIN');
+  });
+
+  it('opens command palette, filters views, and navigates on Enter', () => {
+    controller = initApp(document, mockApi);
+    const trigger = document.getElementById('command-trigger') as HTMLButtonElement;
+    const dialog = document.getElementById('command-dialog') as HTMLDialogElement;
+    const input = document.getElementById('command-input') as HTMLInputElement;
+
+    trigger.click();
+    expect(dialog.hasAttribute('open')).toBe(true);
+
+    input.value = 'analytics';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const options = document.querySelectorAll('#command-results [role="option"]');
+    expect(options).toHaveLength(1);
+    expect(options[0]?.textContent).toContain('Analytics');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(document.getElementById('header')?.textContent).toBe('Analytics');
+    expect(document.getElementById('breadcrumb-view')?.textContent).toBe('Analytics');
   });
 });

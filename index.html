@@ -7,19 +7,106 @@
   </head>
   <body>
     <div id="app" class="app-shell">
-      <aside class="sidebar">
-        <nav id="sidebar-nav" aria-label="Primary navigation">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true">ET</span>
+          <span class="brand-name">Atelier</span>
+        </div>
+
+        <nav id="sidebar-nav" class="sidebar-nav" aria-label="Primary navigation">
           <ul id="sidebar-list" class="sidebar-list" role="list"></ul>
         </nav>
+
+        <div class="sidebar-footer">
+          <button
+            id="theme-toggle"
+            type="button"
+            class="rail-utility-btn"
+            aria-label="Switch to dark theme"
+            title="Switch to dark theme"
+          ></button>
+          <button
+            id="sidebar-toggle"
+            type="button"
+            class="rail-utility-btn"
+            aria-expanded="false"
+            aria-label="Expand sidebar"
+            title="Expand sidebar (Ctrl+B)"
+          ></button>
+        </div>
       </aside>
 
-      <main id="main" class="main-content" tabindex="-1">
-        <header class="view-header">
-          <h1 id="header" class="view-title"></h1>
-          <p id="description" class="view-description"></p>
+      <div class="workspace">
+        <header class="topbar">
+          <div class="breadcrumb" aria-label="Current location">
+            <span id="breadcrumb-section" class="breadcrumb-section">Workspace</span>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span id="breadcrumb-view" class="breadcrumb-view">Home</span>
+          </div>
+
+          <div class="topbar-actions">
+            <button
+              id="command-trigger"
+              type="button"
+              class="command-trigger"
+              aria-haspopup="dialog"
+              aria-controls="command-dialog"
+            >
+              <span
+                id="command-trigger-icon"
+                class="command-trigger-icon"
+                aria-hidden="true"
+              ></span>
+              <span class="command-trigger-text">Quick jump…</span>
+              <kbd class="kbd-hint">Ctrl K</kbd>
+            </button>
+
+            <span id="bridge-pill" class="status-pill" data-status="offline">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="bridge-pill-text">Preview Mode</span>
+            </span>
+          </div>
         </header>
-        <section id="data" class="view-data" aria-live="polite"></section>
-      </main>
+
+        <main id="main" class="main-content" tabindex="-1">
+          <div class="content-container">
+            <header class="view-header">
+              <span id="view-eyebrow" class="view-eyebrow">Workspace</span>
+              <h1 id="header" class="view-title"></h1>
+              <p id="description" class="view-description"></p>
+            </header>
+            <section id="data" class="view-data" aria-live="polite"></section>
+          </div>
+        </main>
+      </div>
+
+      <dialog id="command-dialog" class="command-dialog" aria-label="Quick command palette">
+        <div class="command-panel">
+          <div class="command-input-row">
+            <span id="command-input-icon" class="command-input-icon" aria-hidden="true"></span>
+            <input
+              id="command-input"
+              type="text"
+              class="command-input"
+              placeholder="Jump to view or run action…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search views and actions"
+              aria-controls="command-results"
+              aria-autocomplete="list"
+            />
+            <kbd class="kbd-hint">Esc</kbd>
+          </div>
+          <ul id="command-results" class="command-results" role="listbox"></ul>
+          <footer class="command-footer">
+            <span><kbd class="kbd-hint">↑↓</kbd> Navigate</span>
+            <span><kbd class="kbd-hint">Enter</kbd> Select</span>
+            <span><kbd class="kbd-hint">Esc</kbd> Close</span>
+          </footer>
+        </div>
+      </dialog>
+
+      <div id="rail-tooltip" class="rail-tooltip" role="tooltip" hidden></div>
     </div>
 
     <script type="module" src="/src/renderer/renderer.ts"></script>

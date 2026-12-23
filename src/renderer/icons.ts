@@ -7,7 +7,19 @@ type SvgElementSpec = {
   attrs: Record<string, string>;
 };
 
-const ICON_SPECS: Record<ViewId, readonly SvgElementSpec[]> = {
+export type UiIconName =
+  | 'sun'
+  | 'moon'
+  | 'panelLeft'
+  | 'search'
+  | 'terminal'
+  | 'shield'
+  | 'layers'
+  | 'sparkles'
+  | 'arrowRight'
+  | 'activity';
+
+const VIEW_ICON_SPECS: Record<ViewId, readonly SvgElementSpec[]> = {
   home: [
     { tag: 'path', attrs: { d: 'M3 10.5 12 3l9 7.5' } },
     { tag: 'path', attrs: { d: 'M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5' } },
@@ -70,20 +82,79 @@ const ICON_SPECS: Record<ViewId, readonly SvgElementSpec[]> = {
   ],
 };
 
-export function createIconElement(doc: Document, viewId: ViewId): SVGSVGElement {
+const UI_ICON_SPECS: Record<UiIconName, readonly SvgElementSpec[]> = {
+  sun: [
+    { tag: 'circle', attrs: { cx: '12', cy: '12', r: '4' } },
+    { tag: 'path', attrs: { d: 'M12 2v2' } },
+    { tag: 'path', attrs: { d: 'M12 20v2' } },
+    { tag: 'path', attrs: { d: 'm4.93 4.93 1.41 1.41' } },
+    { tag: 'path', attrs: { d: 'm17.66 17.66 1.41 1.41' } },
+    { tag: 'path', attrs: { d: 'M2 12h2' } },
+    { tag: 'path', attrs: { d: 'M20 12h2' } },
+    { tag: 'path', attrs: { d: 'm6.34 17.66-1.41 1.41' } },
+    { tag: 'path', attrs: { d: 'm19.07 4.93-1.41 1.41' } },
+  ],
+  moon: [
+    {
+      tag: 'path',
+      attrs: { d: 'M12 3a6.5 6.5 0 0 0 9 9 9 9 0 1 1-9-9Z' },
+    },
+  ],
+  panelLeft: [
+    { tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } },
+    { tag: 'line', attrs: { x1: '9', y1: '3', x2: '9', y2: '21' } },
+  ],
+  search: VIEW_ICON_SPECS.search,
+  terminal: [
+    { tag: 'polyline', attrs: { points: '4 17 10 11 4 5' } },
+    { tag: 'line', attrs: { x1: '12', y1: '19', x2: '20', y2: '19' } },
+  ],
+  shield: [
+    {
+      tag: 'path',
+      attrs: { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z' },
+    },
+    { tag: 'path', attrs: { d: 'm9 12 2 2 4-4' } },
+  ],
+  layers: [
+    { tag: 'polygon', attrs: { points: '12 2 2 7 12 12 22 7 12 2' } },
+    { tag: 'polyline', attrs: { points: '2 17 12 22 22 17' } },
+    { tag: 'polyline', attrs: { points: '2 12 12 17 22 12' } },
+  ],
+  sparkles: [
+    {
+      tag: 'path',
+      attrs: {
+        d: 'M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3Z',
+      },
+    },
+  ],
+  arrowRight: [
+    { tag: 'line', attrs: { x1: '5', y1: '12', x2: '19', y2: '12' } },
+    { tag: 'polyline', attrs: { points: '12 5 19 12 12 19' } },
+  ],
+  activity: [{ tag: 'polyline', attrs: { points: '22 12 18 12 15 21 9 3 6 12 2 12' } }],
+};
+
+function buildSvg(
+  doc: Document,
+  specs: readonly SvgElementSpec[],
+  size: number,
+  className: string,
+): SVGSVGElement {
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '26');
-  svg.setAttribute('height', '26');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-width', '1.85');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-  svg.classList.add('nav-icon');
+  svg.classList.add(className);
 
-  for (const spec of ICON_SPECS[viewId]) {
+  for (const spec of specs) {
     const el = doc.createElementNS(SVG_NS, spec.tag);
     for (const [key, value] of Object.entries(spec.attrs)) {
       el.setAttribute(key, value);
@@ -92,4 +163,12 @@ export function createIconElement(doc: Document, viewId: ViewId): SVGSVGElement 
   }
 
   return svg;
+}
+
+export function createIconElement(doc: Document, viewId: ViewId, size = 22): SVGSVGElement {
+  return buildSvg(doc, VIEW_ICON_SPECS[viewId], size, 'nav-icon');
+}
+
+export function createUiIcon(doc: Document, name: UiIconName, size = 18): SVGSVGElement {
+  return buildSvg(doc, UI_ICON_SPECS[name], size, 'ui-icon');
 }
